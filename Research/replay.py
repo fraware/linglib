@@ -128,6 +128,41 @@ def exhaustive():
     print("512 states, 1024 assignment checks, 24576 relation checks. Valid states:", counts)
 
 
+def closed_scope():
+    """Compare negative outputs evaluated jointly and one candidate at a time.
+
+    Encode each possibility by (subject, object). Only the intermediate
+    candidates have an undefined object. All relations and all subject
+    extensions on nonempty domains up to size three are included.
+    """
+    for size in (1, 2, 3):
+        universe = range(size)
+        cases = mixed = 0
+        for mask in range(1 << size):
+            subjects = {a for a in universe if mask & (1 << a)}
+            inputs = {(a, None) for a in subjects}
+            scope = set(product(subjects, universe))
+            for table in range(1 << (size * size)):
+                pos = {(a, d) for a, d in scope if table & (1 << (size * a + d))}
+                neg = scope - pos
+                local = down(inputs, neg) - down(inputs, pos)
+                domains = down(inputs, neg, weak=True) - down(inputs, pos, weak=True)
+                worlds = inputs if neg and not pos else set()
+                singletons = {p for p in inputs if any(below(p, q) for q in neg)
+                              and not any(below(p, q) for q in pos)}
+                no_object = {a for a in subjects if not (table >> (size * a)) % (1 << size)}
+                require(local == singletons == {(a, None) for a in no_object}, mask, table)
+                require(domains == worlds == (inputs if no_object == subjects else set()),
+                        mask, table)
+                require((local != worlds) == (bool(no_object) and no_object < subjects),
+                        mask, table)
+                cases += 1
+                mixed += local != worlds
+        require((cases, mixed) == {1: (4, 0), 2: (64, 6), 3: (4096, 504)}[size], size, cases, mixed)
+        print(f"Size {size}: {cases} closed models, {mixed} disagreements")
+
+
 if __name__ == "__main__":
     witness()
     exhaustive()
+    closed_scope()

@@ -1,8 +1,17 @@
 # When does projection survive a discourse?
 
-Fork-only supplement. The [single-file review candidate](https://github.com/fraware/linglib/commit/c66d17e2bb743728493a3d949e246d4a1532d13f)
+Fork-only supplement. The [single-file review candidate](https://github.com/fraware/linglib/compare/b79990d4b4cdd6de671941cdd9b0646d841fc457...12663d680f1a5361bbf1520049aabfdb35d8965b)
 has an independent proof and imports none of this directory. This branch builds on the
 more general projection lemmas in `f1aa2e0`. See [the review notes](Submission.md).
+
+## New comparison
+
+[Which witnesses survive a negative existential?](Scope.md) compares a closed
+formula on three readings of denial and tests the inference in Elliott and Sudo
+(2025), §5.2. The two-world instance preserves the premise and empties the
+sequential conclusion. It also satisfies the weaker requirement of two
+separately available possibilities. The note records the scope, countermodel,
+controls and unresolved linguistic questions.
 
 ## Reproduction
 
@@ -10,10 +19,11 @@ From the repository root, run `lake exe cache get` and then `bash Research/check
 Use Lean 4.37.1, the pinned dependencies, Bash 4+, Python 3.10+ and the toolchain's
 `leanexport`, `leanchecker` and `nanoda_bin`. The supplement sits outside the default build.
 
-The script compiles [ElliottReach.lean](ElliottReach.lean) and [Boundary.lean](Boundary.lean)
-with warnings as errors, checks the axiom lists of [45 results](Audit.lean), runs a finite
+The script compiles [ElliottReach.lean](ElliottReach.lean), [Boundary.lean](Boundary.lean),
+[Scope.lean](Scope.lean), [Modal.lean](Modal.lean) and [Instance.lean](Instance.lean)
+with warnings as errors, checks the axiom lists of [56 results](Audit.lean), runs a finite
 replay and sends the proof closure to Lean's kernel and Nanoda. Both use the same export.
-On the tested build, Nanoda checked 3,633 declarations with zero type errors and one
+On the tested build, Nanoda checked 3,683 declarations with zero type errors and one
 pretty-printer diagnostic (`Unable to print axioms`). Lean printed all axiom lists.
 Only `propext`, `Classical.choice` and `Quot.sound` are permitted.
 

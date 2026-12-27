@@ -1,4 +1,4 @@
-import Research.Boundary
+import Research.Instance
 
 #print axioms Elliott2023.Reach.Separated.antichain
 #print axioms Elliott2023.Reach.separated_uniform
@@ -45,3 +45,14 @@ import Research.Boundary
 #print axioms Elliott2023.Reach.Form.pass_iff
 #print axioms Elliott2023.Reach.Rebinding.after_reset
 #print axioms Elliott2023.Reach.Rebinding.fresh_control
+#print axioms Elliott2023.Reach.Scope.local_iff
+#print axioms Elliott2023.Reach.Scope.domains_eq_worlds
+#print axioms Elliott2023.Reach.Scope.global_iff
+#print axioms Elliott2023.Reach.Scope.mixed_iff
+#print axioms Elliott2023.Reach.Modal.first_iff
+#print axioms Elliott2023.Reach.Modal.retained_iff
+#print axioms Elliott2023.Reach.Modal.singleton
+#print axioms Elliott2023.Reach.Modal.two_worlds
+#print axioms Elliott2023.Reach.Modal.sequential_empty
+#print axioms Elliott2023.Reach.Instance.premise_eq
+#print axioms Elliott2023.Reach.Instance.contrast

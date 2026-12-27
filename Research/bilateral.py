@@ -1,0 +1,96 @@
+"""Small independent interpreter for the clauses used in (117) and (120).
+
+A point is (world, assignment). Assignments are immutable sets of bindings.
+Restrict the fragment to binary atoms, negation, existential binding,
+conjunction and modal disjunction. Use duality for the universal.
+Python 3.10+, standard library only.
+"""
+from itertools import product
+
+
+def worlds(state):
+    return {w for w, _ in state}
+
+
+def apply(form, state, *, preserve):
+    """Return positive, negative and failure outputs, in that order."""
+    def run(f, s):
+        return apply(f, s, preserve=preserve)
+
+    def descends(g, h):
+        return g <= h if preserve else dict(g).keys() <= dict(h).keys()
+
+    match form:
+        case ("atom", table, y, x):
+            yes, no = set(), set()
+            for w, g in state:
+                m = dict(g)
+                if y in m and x in m:
+                    (yes if (w, m[y], m[x]) in table else no).add((w, g))
+        case ("not", p):
+            no, yes, _ = run(p, state)
+        case ("some", index, domain, body):
+            extended = {(w, frozenset((dict(g) | {index: a}).items()))
+                        for w, g in state for a in domain}
+            yes, other, _ = run(body, extended)
+            keep = worlds(other) - worlds(yes)
+            no = {(w, g) for w, g in state if w in keep}
+        case (("and" | "modal") as op, p, q):
+            a, b, c = (run(q, row) for row in run(p, state))
+            if op == "and":
+                yes, no = a[0], set.union(*b) | a[1] | c[1]
+            else:
+                first, second = set.union(*a), a[0] | b[0] | c[0]
+                yes, no = (first | second if first and second else set()), b[1]
+        case _:
+            raise ValueError(form)
+    failure = {(w, g) for w, g in state
+               if not any(w == v and descends(g, h) for v, h in yes | no)}
+    return yes, no, failure
+
+
+def formulas(read, report, z):
+    """Use a single two-element domain for both index positions."""
+    def exists(index, f):
+        return ("some", index, (0, 1), f)
+
+    def first(i):
+        return ("not", exists("x", ("atom", read, i, "x")))
+
+    def second(i):
+        return ("atom", report, i, "x")
+
+    modal = ("modal", first("y"), second("y"))
+    premise = ("not", exists("y", ("not", modal)))
+    conclusion = ("and", exists("y", first("y")),
+                  exists(z, ("and", ("not", first(z)), second(z))))
+    return premise, conclusion
+
+
+def check():
+    state = {(w, frozenset()) for w in (0, 1)}
+    all_pairs = set(product((1,), (0, 1), (0, 1)))
+    # Look at the exact signs, including negative support and failure,
+    # for the two-world countermodel, its singleton restrictions and controls.
+    for preserve, z in product((False, True), ("y", "z")):
+        premise, conclusion = formulas(all_pairs, all_pairs, z)
+        out, no, fail = apply(premise, state, preserve=preserve)
+        if out != state or no or fail:
+            raise AssertionError((preserve, z, out, no, fail))
+        yes, denied, failed = apply(conclusion, out, preserve=preserve)
+        if yes or worlds(denied) != {0, 1} or failed:
+            raise AssertionError((preserve, z, yes, denied, failed))
+        for p in state:
+            if apply(premise, {p}, preserve=preserve)[0]:
+                raise AssertionError(("singleton", preserve, z, p))
+        # Only world zero survives if a single read pair lacks a report.
+        broken, _ = formulas(all_pairs, all_pairs - {(1, 0, 0)}, z)
+        result = apply(broken, state, preserve=preserve)[0]
+        if worlds(result) != {0} or apply(broken, result, preserve=preserve)[0]:
+            raise AssertionError(("retraction", preserve, z, result))
+    print("Both descent relations and both indexings passed. Premise accepted, "
+          "conclusion denied throughout, no failure in either update.")
+
+
+if __name__ == "__main__":
+    check()

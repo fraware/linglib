@@ -5,11 +5,11 @@ lake build Studies.Elliott2023
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/Research"
-lake env lean -DautoImplicit=false -Dbackward.isDefEq.respectTransparency=false \
-  -DwarningAsError=true -o "$work/Research/ElliottReach.olean" Research/ElliottReach.lean
-lake env bash -c 'LEAN_PATH="$1:$LEAN_PATH" lean -DautoImplicit=false \
-  -Dbackward.isDefEq.respectTransparency=false -DwarningAsError=true \
-  -o "$1/Research/Boundary.olean" Research/Boundary.lean' _ "$work"
+for module in ElliottReach Boundary Scope Modal Instance; do
+  lake env bash -c 'LEAN_PATH="$1:$LEAN_PATH" lean -DautoImplicit=false \
+    -Dbackward.isDefEq.respectTransparency=false -DwarningAsError=true \
+    -o "$1/Research/$2.olean" "Research/$2.lean"' _ "$work" "$module"
+done
 lake env bash -c 'LEAN_PATH="$1:$LEAN_PATH" lean Research/Audit.lean' _ "$work" | tee "$work/audit"
 python3 - "$work/audit" <<'PY'
 from pathlib import Path
@@ -26,15 +26,17 @@ for name, values in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
     if extra:
         raise SystemExit(f'Unexpected axioms for {name}: {extra}')
     actual.add(name)
-if expected != actual or len(actual) != 45:
+if expected != actual or len(actual) != 56:
     raise SystemExit(f'Audit mismatch: {expected ^ actual}, {len(actual)} checked')
 PY
 python3 Research/replay.py
+python3 -B Research/modal.py
+python3 Research/bilateral.py
 
 # Check the transitive proof closure from a fresh environment. The reference
 # kernel and Nanoda read the same Lean export, so the exporter is shared.
 mapfile -t roots < <(awk '/^#print axioms / {print $3}' Research/Audit.lean)
-lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; shift; leanexport Research.Boundary -- "$@"' \
+lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; shift; leanexport Research.Instance -- "$@"' \
   _ "$work" "${roots[@]}" > "$work/proofs.ndjson"
 leanchecker --from-export "$work/proofs.ndjson"
 python3 - "$work" <<'CONFIG'

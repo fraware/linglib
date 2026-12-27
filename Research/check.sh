@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Run from the repository root after installing the pinned Lean and mathlib cache.
 set -euo pipefail
-lake build Studies.Elliott2023
+lake build Studies.Elliott2023 Linglib.Semantics.Dynamic.Plural Linglib.Semantics.Dynamic.Update.Consequence
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/Research"
-for module in ElliottReach Boundary Scope Modal Instance; do
+for module in ElliottReach Boundary Scope Modal Instance Consequence Repair Cells Limits PhaseV; do
   lake env bash -c 'LEAN_PATH="$1:$LEAN_PATH" lean -DautoImplicit=false \
     -Dbackward.isDefEq.respectTransparency=false -DwarningAsError=true \
     -o "$1/Research/$2.olean" "Research/$2.lean"' _ "$work" "$module"
@@ -26,17 +26,18 @@ for name, values in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]",
     if extra:
         raise SystemExit(f'Unexpected axioms for {name}: {extra}')
     actual.add(name)
-if expected != actual or len(actual) != 56:
+if expected != actual or len(actual) != 73:
     raise SystemExit(f'Audit mismatch: {expected ^ actual}, {len(actual)} checked')
 PY
 python3 Research/replay.py
 python3 -B Research/modal.py
 python3 Research/bilateral.py
+python3 -B Research/predictions.py
 
 # Check the transitive proof closure from a fresh environment. The reference
 # kernel and Nanoda read the same Lean export, so the exporter is shared.
 mapfile -t roots < <(awk '/^#print axioms / {print $3}' Research/Audit.lean)
-lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; shift; leanexport Research.Instance -- "$@"' \
+lake env bash -c 'export LEAN_PATH="$1:$LEAN_PATH"; shift; leanexport Research.PhaseV -- "$@"' \
   _ "$work" "${roots[@]}" > "$work/proofs.ndjson"
 leanchecker --from-export "$work/proofs.ndjson"
 python3 - "$work" <<'CONFIG'

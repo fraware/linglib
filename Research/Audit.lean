@@ -1,4 +1,6 @@
-import Research.Instance
+module
+
+import Research.PhaseV
 
 #print axioms Elliott2023.Reach.Separated.antichain
 #print axioms Elliott2023.Reach.separated_uniform
@@ -56,3 +58,20 @@ import Research.Instance
 #print axioms Elliott2023.Reach.Modal.sequential_empty
 #print axioms Elliott2023.Reach.Instance.premise_eq
 #print axioms Elliott2023.Reach.Instance.contrast
+#print axioms Elliott2023.Reach.PhaseV.obstruction
+#print axioms Elliott2023.Reach.PhaseV.incompatible
+#print axioms Elliott2023.Reach.PhaseV.failures
+#print axioms Elliott2023.Reach.PhaseV.separate
+#print axioms Elliott2023.Reach.Repair.egli_pos
+#print axioms Elliott2023.Reach.Repair.characterize
+#print axioms Elliott2023.Reach.Repair.witness
+#print axioms Elliott2023.Reach.Repair.inclusion
+#print axioms Elliott2023.Reach.Repair.mixed
+#print axioms Elliott2023.Reach.Cells.report_cells
+#print axioms Elliott2023.Reach.Cells.complete
+#print axioms Elliott2023.Reach.Limits.unique
+#print axioms Elliott2023.Reach.Limits.pointwise
+#print axioms Elliott2023.Reach.Limits.exclusive_iff
+#print axioms Elliott2023.Reach.Limits.overlap
+#print axioms Elliott2023.Reach.Limits.greatest
+#print axioms Elliott2023.Reach.Limits.conflict

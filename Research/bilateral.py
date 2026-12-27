@@ -1,8 +1,8 @@
 """Small independent interpreter for the clauses used in (117) and (120).
 
 A point is (world, assignment). Assignments are immutable sets of bindings.
-Restrict the fragment to binary atoms, negation, existential binding,
-conjunction and modal disjunction. Use duality for the universal.
+Include static tests, atoms, negation, existential binding, conjunction,
+modal disjunction, the dual negative gate and epistemic possibility. Use duality for the universal.
 Python 3.10+, standard library only.
 """
 from itertools import product
@@ -12,10 +12,10 @@ def worlds(state):
     return {w for w, _ in state}
 
 
-def apply(form, state, *, preserve):
+def apply(form, state, *, preserve, local_denial=False, guard=False):
     """Return positive, negative and failure outputs, in that order."""
     def run(f, s):
-        return apply(f, s, preserve=preserve)
+        return apply(f, s, preserve=preserve, local_denial=local_denial, guard=guard)
 
     def descends(g, h):
         return g <= h if preserve else dict(g).keys() <= dict(h).keys()
@@ -27,6 +27,14 @@ def apply(form, state, *, preserve):
                 m = dict(g)
                 if y in m and x in m:
                     (yes if (w, m[y], m[x]) in table else no).add((w, g))
+        case ("static", ws):
+            yes = {(w, g) for w, g in state if w in ws}
+            no = state - yes
+        case ("might", p):
+            pos, neg, _ = run(p, state)
+            yes = state if pos else set()
+            no = state if all(any(v == w and descends(g, h) for v, h in neg)
+                              for w, g in state) else set()
         case ("not", p):
             no, yes, _ = run(p, state)
         case ("some", index, domain, body):
@@ -35,10 +43,25 @@ def apply(form, state, *, preserve):
             yes, other, _ = run(body, extended)
             keep = worlds(other) - worlds(yes)
             no = {(w, g) for w, g in state if w in keep}
-        case (("and" | "modal") as op, p, q):
+            if local_denial:
+                # The positive update is still computed on the pooled input.
+                no = set()
+                for w, g in state:
+                    fiber = {(w, frozenset((dict(g) | {index: a}).items())) for a in domain}
+                    hit, miss, _ = run(body, fiber)
+                    if miss and not hit:
+                        no.add((w, g))
+                if guard:
+                    # Veto denials with a pooled value-preserving positive descendant.
+                    no = {(w, g) for w, g in no
+                          if not any(w == v and g <= h for v, h in yes)}
+        case (("and" | "modal" | "negative_gate") as op, p, q):
             a, b, c = (run(q, row) for row in run(p, state))
-            if op == "and":
-                yes, no = a[0], set.union(*b) | a[1] | c[1]
+            if op != "modal":
+                left, right = set.union(*b), a[1] | b[1] | c[1]
+                yes, no = a[0], left | right
+                if op == "negative_gate" and not (left and right):
+                    no = set()
             else:
                 first, second = set.union(*a), a[0] | b[0] | c[0]
                 yes, no = (first | second if first and second else set()), b[1]

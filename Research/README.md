@@ -13,18 +13,44 @@ sequential conclusion. It also satisfies the weaker requirement of two
 separately available possibilities. The note records the scope, countermodel,
 controls and unresolved linguistic questions.
 
+## Consequence and a candidate repair
+
+[Consequence](Consequence.lean) checks three notions from Veltman (1996, §1.2)
+on the world projection, plus nonemptiness, inclusion and survival. Each fails
+for the sequential conclusion. Separate initial possibilities follow.
+This matters because [Goldstein (2019), §9.2](https://doi.org/10.3765/sp.12.23)
+explicitly allows different worlds in a related disjunctive restrictor.
+
+[Repair](Repair.lean) keeps positive existential introduction pooled and
+evaluates its denial on each input point. For (120) the premise now retains
+exactly worlds with a nonreader, a reported reading and no unreported reading.
+This yields world inclusion for (117) with this scope. The assignment-level
+conclusion still introduces referents. [Cells](Cells.lean) proves conditional
+agreement for a complete plural dependency matrix. Coverage of students and
+exact read pairs are hypotheses, not derived updates.
+
+[Limits](Limits.lean) separates ordinary from exclusive contributions and
+studies a limitation of the repair. Pooled might under an existential can
+succeed while local denial keeps a point with positive descendants. Removing
+all such denials yields the greatest conflict-free subset for a fixed relation.
+This set lemma does not prove global coherence of nested updates.
+[predictions.py](predictions.py) tests both variants on the reading/reporting
+fragment using [bilateral.py](bilateral.py). Of 65,536 two-world tables, 18,880
+give a nonempty repaired premise and 1,600 retain both worlds. The guard changes
+none of the target outputs on these inputs. It does not restore all embedded
+denial predictions. See [Elliott and Sudo (2025), §5.2 and fn. 31](https://doi.org/10.3765/sp.18.2)
+for the authors’ qualifications on first-order quantification.
+
 ## Reproduction
 
 From the repository root, run `lake exe cache get` and then `bash Research/check.sh`.
 Use Lean 4.37.1, the pinned dependencies, Bash 4+, Python 3.10+ and the toolchain's
 `leanexport`, `leanchecker` and `nanoda_bin`. The supplement sits outside the default build.
 
-The script compiles [ElliottReach.lean](ElliottReach.lean), [Boundary.lean](Boundary.lean),
-[Scope.lean](Scope.lean), [Modal.lean](Modal.lean) and [Instance.lean](Instance.lean)
-with warnings as errors, checks the axiom lists of [56 results](Audit.lean), runs a finite
-replay and sends the proof closure to Lean's kernel and Nanoda. Both use the same export.
-On the tested build, Nanoda checked 3,683 declarations with zero type errors and one
-pretty-printer diagnostic (`Unable to print axioms`). Lean printed all axiom lists.
+The script compiles the modules imported by [PhaseV](PhaseV.lean) with
+warnings as errors, checks the axiom lists of [73 results](Audit.lean),
+runs finite replays, then sends their transitive proof closure to Lean’s
+kernel and Nanoda. Both use the same export.
 Only `propext`, `Classical.choice` and `Quot.sound` are permitted.
 
 ## Result and scope

@@ -66,3 +66,11 @@ if command -v nanoda_bin >/dev/null; then nanoda_bin "$work/config.json"; fi
 audit_group 32 std Fold Profile Fixed Generation Assertable
 python3 -B Research/mutual_xi.py
 python3 -B Research/exhaust_xi.py
+if [[ ${1:-} == --xii ]]; then
+  for mod in Origin FibresXII Coding; do
+    lean -DautoImplicit=false -Dbackward.isDefEq.respectTransparency=false \
+      -DwarningAsError=true -o "$work/Research/$mod.olean" "Research/$mod.lean"
+  done
+  audit_group 16 std Origin FibresXII Coding
+  python3 -B Research/fresh_xii.py
+fi

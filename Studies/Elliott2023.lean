@@ -18,8 +18,7 @@ positive update keeps the points with no bathroom and extends the others to a ba
 place, a heterogeneous existential reading, and the disjunction and its negation hold together where
 there are bathrooms of both kinds. Asserted exhaustively relative to its negation, the disjunction
 keeps the worlds where every bathroom is in a funny place, unless the question under discussion
-distinguishes no worlds. Since the negative update of an existential is defined by subsistence, the
-anaphoric presupposition of a free variable in its scope projects.
+distinguishes no worlds.
 
 Elliott takes his information states to be Heim's files with partial assignments. At the state of a
 file, the positive update of the donkey disjunction is the union of two files' states: that of the
@@ -35,9 +34,13 @@ state of no file. Restricted to the cards of the input, it is the state of the t
 * A question under discussion is a partition of all worlds, so the cell-mate of exhaustive assertion
   is required to be a world of the context, which the paper's partition of the context set
   guarantees.
-* The projection of the presupposition of `y` holds at states whose points all define the same
-  referents; where two points of one world differ in whether they define `y`, the one that does
-  not subsists in the updates of the one that does.
+* In (21) a descendant preserves every value already assigned, as the preceding prose
+  suggests. Inclusion of assignment domains alone would allow reassignment.
+* For fresh `x` distinct from `y` and a nonempty individual domain, (23) holds for every
+  interpretation of the relation exactly when no point lacking `y` has an extension in the
+  state supplying it. The same points obstruct atomic coverage in the argument for (31).
+  This condition holds for every referent at an antichain, and the positive update of (7)
+  preserves antichains when the bathroom referent is fresh.
 
 ## References
 
@@ -382,57 +385,199 @@ theorem ex24 :
       Examples.ex_24.judgment = .acceptable :=
   iff_of_true (fun s P ↦ familiar_positive_neg_neg_exists P s) rfl
 
-private theorem eq_of_le_update {X : Set V} (hs : State.UniformAt X s) (hx : x ∉ X)
-    {p q : Possibility W V (Part E)} (hp : p ∈ s) (hq : q ∈ s) {m : Part E}
-    (h : p ≤ q.update x m) : p = q := by
-  refine Possibility.eq_of_le_of_domain_eq (Possibility.le_def.mpr
-    ⟨(Possibility.le_def.mp h).1, fun v ↦ ?_⟩) ((hs p hp).trans (hs q hq).symm)
-  by_cases hv : v = x
-  · subst hv
-    rw [Part.eq_bot_iff_not_dom.2 fun hd ↦ hx ((hs p hp).subset hd)]
-    exact bot_le
-  · simpa [Possibility.update, Function.update_of_ne hv] using (Possibility.le_def.mp h).2 v
+/-- Points missing a value for `y` that subsist in a point of the same state supplying one.
+These are exactly the exceptions to atomic coverage and the possible extra points in (23a). -/
+def gap (s : Set (Possibility W V (Part E))) (y : V) : Set (Possibility W V (Part E)) :=
+  {p ∈ s | y ∉ p.domain ∧ ∃ q ∈ s, p ≤ q ∧ y ∈ q.domain}
 
-private theorem mem_lowerClosure_pred2_randomAssign {X : Set V} (hs : State.UniformAt X s)
-    (hx : x ∉ X) {y : V} (hyx : y ≠ x) (R : E → E → W → Prop) {p : Possibility W V (Part E)}
-    (hp : p ∈ s) :
+variable {y : V} {p : Possibility W V (Part E)}
+
+omit [DecidableEq V] in
+/-- A point is in the unknown update of an atom iff none of its extensions in the state
+supplies the referent. -/
+theorem mem_unknownUpdate_pred1 (P : E → W → Prop) :
+    p ∈ (pred1 P y).unknownUpdate s ↔ p ∈ s ∧ ¬ ∃ q ∈ s, p ≤ q ∧ y ∈ q.domain := by
+  constructor
+  · rintro ⟨hp, hpos, hneg⟩
+    refine ⟨hp, ?_⟩
+    rintro ⟨q, hq, hpq, hy⟩
+    obtain ⟨a, ha⟩ := Part.dom_iff_mem.mp (Possibility.mem_domain.mp hy)
+    by_cases hP : P a q.world
+    · exact hpos ⟨q, mem_positive_pred1.2 ⟨hq, a, ha, hP⟩, hpq⟩
+    · exact hneg ⟨q, mem_negative_pred1.2 ⟨hq, a, ha, hP⟩, hpq⟩
+  · rintro ⟨hp, hn⟩
+    refine ⟨hp, ?_, ?_⟩
+    · rintro ⟨q, hq, hpq⟩
+      obtain ⟨hs, _, ha, -⟩ := mem_positive_pred1.1 hq
+      exact hn ⟨q, hs, hpq, ha.fst⟩
+    · rintro ⟨q, hq, hpq⟩
+      obtain ⟨hs, _, ha, -⟩ := mem_negative_pred1.1 hq
+      exact hn ⟨q, hs, hpq, ha.fst⟩
+
+omit [DecidableEq V] in
+/-- The three updates of a unary predicate miss exactly the same points for every predicate. -/
+theorem diff_pred1_updates (P : E → W → Prop) :
+    s \ ((pred1 P y).positive s ∪ (pred1 P y).negative s ∪ (pred1 P y).unknownUpdate s) =
+      gap s y := by
+  ext p
+  rw [Set.mem_sdiff, Set.mem_union, Set.mem_union, mem_unknownUpdate_pred1]
+  constructor
+  · rintro ⟨hp, h⟩
+    refine ⟨hp, fun hd ↦ ?_, Classical.byContradiction fun hn ↦ h (.inr ⟨hp, hn⟩)⟩
+    obtain ⟨a, ha⟩ := Part.dom_iff_mem.mp (Possibility.mem_domain.mp hd)
+    by_cases hP : P a p.world
+    · exact h (.inl (.inl (mem_positive_pred1.2 ⟨hp, a, ha, hP⟩)))
+    · exact h (.inl (.inr (mem_negative_pred1.2 ⟨hp, a, ha, hP⟩)))
+  · rintro ⟨hp, hd, he⟩
+    refine ⟨hp, ?_⟩
+    rintro ((h | h) | ⟨-, hn⟩)
+    · obtain ⟨-, _, ha, -⟩ := mem_positive_pred1.1 h
+      exact hd ha.fst
+    · obtain ⟨-, _, ha, -⟩ := mem_negative_pred1.1 h
+      exact hd ha.fst
+    · exact hn he
+
+omit [DecidableEq V] in
+/-- Assertability asks for an extension supplying the referent at each point. Familiarity
+asks for the point itself to supply it. -/
+theorem assertable_pred1_iff (P : E → W → Prop) :
+    (pred1 P y).Assertable s ↔ ∀ p ∈ s, ∃ q ∈ s, p ≤ q ∧ y ∈ q.domain := by
+  simp only [Assertable, Set.eq_empty_iff_forall_notMem, mem_unknownUpdate_pred1,
+    not_and, not_not]
+
+omit [DecidableEq V] in
+/-- No referent has a gap exactly when no two distinct points extend one another. -/
+theorem forall_gap_eq_empty_iff :
+    (∀ y, gap s y = ∅) ↔ IsAntichain (· ≤ ·) s := by
+  constructor
+  · intro h p hp q hq hne hpq
+    apply hne
+    refine Possibility.eq_of_le_of_domain_eq hpq (Set.Subset.antisymm
+      (Possibility.domain_mono hpq) ?_)
+    intro y hy
+    by_contra hd
+    exact Set.notMem_empty p (h y ▸ (show p ∈ gap s y from ⟨hp, hd, q, hq, hpq, hy⟩))
+  · intro h y
+    refine Set.eq_empty_of_forall_notMem fun p ⟨hp, hd, q, hq, hpq, hy⟩ ↦ ?_
+    exact h hp hq (fun he ↦ hd (he ▸ hy)) hpq
+
+private theorem mem_lowerClosure_pred2_randomAssign (hx : State.Novel s x) (hyx : y ≠ x)
+    (R : E → E → W → Prop) (hp : p ∈ s) :
     p ∈ lowerClosure ((pred2 R x y).positive (State.randomAssign s x)) ↔
-      ∃ a ∈ p.assignment y, ∃ e, R e a p.world := by
+      ∃ q ∈ s, p ≤ q ∧ ∃ a ∈ q.assignment y, ∃ e, R e a p.world := by
   have hy (q : Possibility W V (Part E)) (m : Part E) :
       (q.update x m).assignment y = q.assignment y := by
     simp [Possibility.update, Function.update_of_ne hyx]
   constructor
   · rintro ⟨r, hr, hpr⟩
     obtain ⟨⟨q, hq, m, rfl⟩, e, -, a, ha, hR⟩ := mem_positive_pred2.1 hr
-    obtain rfl := eq_of_le_update hs hx hp hq hpr
-    exact ⟨a, hy p _ ▸ ha, e, hR⟩
-  · rintro ⟨a, ha, e, hR⟩
-    exact ⟨p.update x (.some e), mem_positive_pred2.2 ⟨⟨p, hp, e, rfl⟩, e, by simp, a,
-      (hy p _).symm ▸ ha, hR⟩,
-      Possibility.le_update_of_notMem (fun hd ↦ hx ((hs p hp).subset hd)) _⟩
+    obtain ⟨hw, hle⟩ := Possibility.le_def.mp hpr
+    refine ⟨q, hq, Possibility.le_def.mpr ⟨hw, fun v ↦ ?_⟩, a, hy q _ ▸ ha, e, hw ▸ hR⟩
+    by_cases hv : v = x
+    · subst v
+      rw [Part.eq_bot_iff_not_dom.2 (hx p hp)]
+      exact bot_le
+    · simpa [Possibility.update, Function.update_of_ne hv] using hle v
+  · rintro ⟨q, hq, hpq, a, ha, e, hR⟩
+    exact ⟨q.update x (.some e), mem_positive_pred2.2 ⟨⟨q, hq, e, rfl⟩, e, by simp, a,
+      (hy q _).symm ▸ ha, (Possibility.le_def.mp hpq).1 ▸ hR⟩,
+      hpq.trans (Possibility.le_update_of_notMem (hx q hq) _)⟩
 
-/-- At a state whose points all define the same referents, with the quantified variable not among
-them and at least one individual in the domain, the negative update of `∃x R(x, y)`, for a variable
-`y` other than `x`, keeps the points that define `y` and at which nothing bears `R` to the value of
-`y`. The anaphoric presupposition of `y` thus projects, as in (23). -/
+/-- The extra points in (23a) are exactly the gap points with no positive witness. -/
+theorem negative_exists_pred2_eq_union [Nonempty E] (R : E → E → W → Prop)
+    (hx : State.Novel s x) (hyx : y ≠ x) :
+    (exists_ x (pred2 R x y)).negative s =
+      {p ∈ s | ∃ a ∈ p.assignment y, ∀ e, ¬ R e a p.world} ∪
+        (gap s y \ lowerClosure ((pred2 R x y).positive (State.randomAssign s x))) := by
+  ext p
+  constructor
+  · rintro ⟨hp, hpos, hneg⟩
+    by_cases hd : y ∈ p.domain
+    · obtain ⟨a, ha⟩ := Part.dom_iff_mem.mp (Possibility.mem_domain.mp hd)
+      exact .inl ⟨hp, a, ha, fun e he ↦ hpos
+        ((mem_lowerClosure_pred2_randomAssign hx hyx R hp).2 ⟨p, hp, le_rfl, a, ha, e, he⟩)⟩
+    · rw [negative_pred2] at hneg
+      obtain ⟨q, hq, hpq, _, ha, -⟩ :=
+        (mem_lowerClosure_pred2_randomAssign hx hyx (fun e a w ↦ ¬ R e a w) hp).1 hneg
+      exact .inr ⟨⟨hp, hd, q, hq, hpq, ha.fst⟩, hpos⟩
+  · obtain ⟨e⟩ := ‹Nonempty E›
+    rintro (⟨hp, a, ha, h⟩ | ⟨⟨hp, -, q, hq, hpq, hy⟩, hpos⟩)
+    · refine ⟨hp, fun hpos ↦ ?_, ?_⟩
+      · obtain ⟨q, -, hpq, b, hb, d, hd⟩ :=
+          (mem_lowerClosure_pred2_randomAssign hx hyx R hp).1 hpos
+        obtain rfl : a = b := Part.mem_unique ((Possibility.le_def.mp hpq).2 y a ha) hb
+        exact h d hd
+      · rw [negative_pred2]
+        exact (mem_lowerClosure_pred2_randomAssign hx hyx (fun e a w ↦ ¬ R e a w) hp).2
+          ⟨p, hp, le_rfl, a, ha, e, h e⟩
+    · obtain ⟨a, ha⟩ := Part.dom_iff_mem.mp (Possibility.mem_domain.mp hy)
+      refine ⟨hp, hpos, ?_⟩
+      rw [negative_pred2]
+      exact (mem_lowerClosure_pred2_randomAssign hx hyx (fun e a w ↦ ¬ R e a w) hp).2
+        ⟨q, hq, hpq, a, ha, e, fun he ↦ hpos
+          ((mem_lowerClosure_pred2_randomAssign hx hyx R hp).2 ⟨q, hq, hpq, a, ha, e, he⟩)⟩
+
+/-- The empty relation realizes the whole discrepancy between (23a) and (23b). -/
+theorem diff_negative_exists_pred2_false [Nonempty E] (hx : State.Novel s x) (hyx : y ≠ x) :
+    (exists_ x (pred2 (fun _ _ _ ↦ False) x y)).negative s \ {p ∈ s | y ∈ p.domain} =
+      gap s y := by
+  rw [negative_exists_pred2_eq_union _ hx hyx]
+  ext p
+  constructor
+  · rintro ⟨h | h, hn⟩
+    · obtain ⟨hp, _, ha, -⟩ := h
+      exact (hn ⟨hp, ha.fst⟩).elim
+    · exact h.1
+  · intro h
+    refine ⟨.inr ⟨h, fun hpos ↦ ?_⟩, fun hd ↦ h.2.1 hd.2⟩
+    obtain ⟨_, _, _, _, _, _, hf⟩ :=
+      (mem_lowerClosure_pred2_randomAssign hx hyx (fun _ _ _ ↦ False) h.1).1 hpos
+    exact hf
+
+/-- For fresh `x`, (23) holds for every relation iff no point missing `y` extends within
+the state to a point defining it. -/
+theorem forall_negative_exists_pred2_iff [Nonempty E] (hx : State.Novel s x) (hyx : y ≠ x) :
+    (∀ R : E → E → W → Prop, (exists_ x (pred2 R x y)).negative s =
+      {p ∈ s | ∃ a ∈ p.assignment y, ∀ e, ¬ R e a p.world}) ↔ gap s y = ∅ := by
+  constructor
+  · intro h
+    rw [← diff_negative_exists_pred2_false hx hyx, h]
+    refine Set.eq_empty_of_forall_notMem fun _ ⟨⟨hp, _, ha, _⟩, hn⟩ ↦ hn ⟨hp, ha.fst⟩
+  · intro h R
+    rw [negative_exists_pred2_eq_union R hx hyx, h, Set.empty_sdiff, Set.union_empty]
+
+/-- At a uniform state the anaphoric presupposition of `y` projects as in (23). -/
 theorem negative_exists_pred2 [Nonempty E] (R : E → E → W → Prop) {X : Set V} {y : V}
     (hs : State.UniformAt X s) (hx : x ∉ X) (hyx : y ≠ x) :
     (exists_ x (pred2 R x y)).negative s =
       {p ∈ s | ∃ a ∈ p.assignment y, ∀ e, ¬ R e a p.world} := by
-  ext p
-  refine ⟨fun ⟨hp, hpos, hneg⟩ ↦ ?_, fun ⟨hp, a, ha, h⟩ ↦ ⟨hp, fun hpos ↦ ?_, ?_⟩⟩
-  · rw [negative_pred2] at hneg
-    obtain ⟨a, ha, -⟩ := (mem_lowerClosure_pred2_randomAssign hs hx hyx
-      (fun e a w ↦ ¬ R e a w) hp).1 hneg
-    exact ⟨hp, a, ha, fun e he ↦
-      hpos ((mem_lowerClosure_pred2_randomAssign hs hx hyx R hp).2 ⟨a, ha, e, he⟩)⟩
-  · obtain ⟨a', ha', e, he⟩ := (mem_lowerClosure_pred2_randomAssign hs hx hyx R hp).1 hpos
-    obtain rfl : a = a' := Part.mem_unique ha ha'
-    exact h e he
-  · obtain ⟨e⟩ := ‹Nonempty E›
-    rw [negative_pred2]
-    exact (mem_lowerClosure_pred2_randomAssign hs hx hyx (fun e a w ↦ ¬ R e a w) hp).2
-      ⟨a, ha, e, h e⟩
+  have hn : State.Novel s x := fun p hp hd ↦ hx ((hs p hp).subset hd)
+  exact (forall_negative_exists_pred2_iff hn hyx).2
+    (forall_gap_eq_empty_iff.2 hs.isAntichain y) R
+
+/-- The two branches of (7) live in disjoint sets of worlds. Even when their union is no
+longer uniform, it preserves the antichain condition needed for subsequent projection. -/
+theorem isAntichain_positive_donkey [Nonempty E] (B U : E → W → Prop)
+    (hx : State.Novel s x) (hs : IsAntichain (· ≤ ·) s) :
+    IsAntichain (· ≤ ·) ((donkey B U x).positive s) := by
+  intro p hp q hq hne hpq
+  have hw := (Possibility.le_def.mp hpq).1
+  rcases (mem_positive_donkey B U hx).1 hp with ⟨hp, hB⟩ | ⟨r, hr, a, rfl, ha, -⟩ <;>
+    rcases (mem_positive_donkey B U hx).1 hq with ⟨hq, hB'⟩ | ⟨t, ht, b, rfl, hb, -⟩
+  · exact hs hp hq hne hpq
+  · exact hB b (hw ▸ hb)
+  · exact hB' a (hw ▸ ha)
+  · have hrt : r ≤ t := by
+      refine Possibility.le_def.mpr ⟨hw, fun v ↦ ?_⟩
+      by_cases hv : v = x
+      · subst v
+        rw [Part.eq_bot_iff_not_dom.2 (hx r hr)]
+        exact bot_le
+      · simpa [Possibility.update, Function.update_of_ne hv] using (Possibility.le_def.mp hpq).2 v
+    obtain rfl : r = t := Classical.byContradiction fun h ↦ hs hr ht h hrt
+    apply hne
+    exact Possibility.eq_of_le_of_domain_eq hpq (by rw [Possibility.domain_update_some,
+      Possibility.domain_update_some])
 
 -- (23)
 theorem not_negative_exists_pred2 :
@@ -482,13 +627,14 @@ theorem assertable_not_familiar :
     ∃ s : Set (Possibility Unit ℕ (Part Unit)),
       (pred1 (fun _ _ ↦ True) 0).Assertable s ∧ ¬ State.Familiar s 0 := by
   let p₀ : Possibility Unit ℕ (Part Unit) := Possibility.bot ()
-  have h₁ : p₀.update 0 (.some ()) ∈
-      (pred1 (fun _ _ ↦ True) 0).positive {p₀.update 0 (.some ()), p₀} := by simp
-  refine ⟨{p₀.update 0 (.some ()), p₀},
-    Set.eq_empty_of_forall_notMem fun p ⟨hp, hpos, _⟩ ↦ hpos ?_,
+  refine ⟨{p₀.update 0 (.some ()), p₀}, (assertable_pred1_iff _).2 ?_,
     fun h ↦ by simpa [p₀] using h p₀ (Set.mem_insert_of_mem _ rfl)⟩
-  rcases hp with rfl | rfl
-  · exact subset_lowerClosure h₁
-  · exact ⟨_, h₁, Possibility.le_update_of_notMem (by simp [p₀]) _⟩
+  intro p hp
+  refine ⟨_, Set.mem_insert _ _, ?_, ?_⟩
+  · rcases hp with rfl | rfl
+    · exact le_rfl
+    · exact Possibility.le_update_of_notMem (by simp [p₀]) _
+  · rw [Possibility.domain_update_some]
+    exact Set.mem_insert _ _
 
 end Elliott2023

@@ -12,17 +12,20 @@ def worlds(state):
     return {w for w, _ in state}
 
 
-def apply(form, state, *, preserve, local_denial=False, guard=False, separate=False):
+def apply(form, state, *, preserve, local_denial=False, guard=False, separate=False, native=False):
     """Return positive, negative and failure outputs, in that order.
 
+    native selects Linglib existential denial by lower closure.
     separate selects Joint's positive-priority model at every node.
     The older existential-only guard remains a separate experiment.
     """
+    if native and (not preserve or local_denial or guard or separate):
+        raise ValueError("native uses pooled scope with value-preserving lower closure")
     if separate and (not preserve or not local_denial or guard):
         raise ValueError("separate requires value descent and local denial alone")
     def run(f, s):
         return apply(f, s, preserve=preserve, local_denial=local_denial,
-                     guard=guard, separate=separate)
+                     guard=guard, separate=separate, native=native)
 
     def descends(g, h):
         return g <= h if preserve else dict(g).keys() <= dict(h).keys()
@@ -50,6 +53,11 @@ def apply(form, state, *, preserve, local_denial=False, guard=False, separate=Fa
             yes, other, _ = run(body, extended)
             keep = worlds(other) - worlds(yes)
             no = {(w, g) for w, g in state if w in keep}
+            if native:
+                def covered(w, g, cell):
+                    return any(v == w and g <= h for v, h in cell)
+                no = {(w, g) for w, g in state if covered(w, g, other)
+                      and not covered(w, g, yes)}
             if local_denial:
                 # The positive update is still computed on the pooled input.
                 no = set()

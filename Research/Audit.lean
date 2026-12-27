@@ -1,4 +1,4 @@
-import Research.ElliottReach
+import Research.Boundary
 
 #print axioms Elliott2023.Reach.Separated.antichain
 #print axioms Elliott2023.Reach.separated_uniform
@@ -28,3 +28,20 @@ import Research.ElliottReach
 #print axioms Elliott2023.Reach.gap_assign_iff
 #print axioms Elliott2023.Reach.gap_lift_iff
 #print axioms Elliott2023.Reach.all_lifts_iff
+#print axioms Elliott2023.Reach.Effect.row
+#print axioms Elliott2023.Reach.Cost.track
+#print axioms Elliott2023.Reach.Cost.isolated
+#print axioms Elliott2023.Reach.Writes.effect
+#print axioms Elliott2023.Reach.Writes.two_names
+#print axioms Elliott2023.Reach.Cost.empty_lower
+#print axioms Elliott2023.Reach.Rebinding.sharp_empty
+#print axioms Elliott2023.Reach.Worlds.projection_iff
+#print axioms Elliott2023.Reach.Worlds.agree_iff
+#print axioms Elliott2023.Reach.Worlds.distinguish
+#print axioms Elliott2023.Reach.blocks_reset
+#print axioms Elliott2023.Reach.merge_iff
+#print axioms Elliott2023.Reach.conj_iff
+#print axioms Elliott2023.Reach.disj_iff
+#print axioms Elliott2023.Reach.Form.pass_iff
+#print axioms Elliott2023.Reach.Rebinding.after_reset
+#print axioms Elliott2023.Reach.Rebinding.fresh_control

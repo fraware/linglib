@@ -1,16 +1,21 @@
 # When does projection survive a discourse?
 
-Research supplement for the fork only. The proposed study change remains isolated in
-`f1aa2e0fb27bd1935685dcd3caf7d9be5486d3e5`. This directory is outside Lake's default targets.
+Fork-only supplement. The [single-file review candidate](https://github.com/fraware/linglib/commit/c66d17e2bb743728493a3d949e246d4a1532d13f)
+has an independent proof and imports none of this directory. This branch builds on the
+more general projection lemmas in `f1aa2e0`. See [the review notes](Submission.md).
 
 ## Reproduction
 
-From the repository root with the pinned Lean 4.37.1 toolchain, Python 3.10+ and mathlib
-dependencies available, run `bash Research/check.sh`. On a fresh checkout, fetch the cache
-with `lake exe cache get` first. The script builds the study, compiles the supplement
-with warnings treated as errors, checks the axiom lists of 28 exported theorems, and
-runs an independent finite implementation. The executable proof is in
-[ElliottReach.lean](ElliottReach.lean). [Audit.lean](Audit.lean) lists the claims.
+From the repository root, run `lake exe cache get` and then `bash Research/check.sh`.
+Use Lean 4.37.1, the pinned dependencies, Bash 4+, Python 3.10+ and the toolchain's
+`leanexport`, `leanchecker` and `nanoda_bin`. The supplement sits outside the default build.
+
+The script compiles [ElliottReach.lean](ElliottReach.lean) and [Boundary.lean](Boundary.lean)
+with warnings as errors, checks the axiom lists of [45 results](Audit.lean), runs a finite
+replay and sends the proof closure to Lean's kernel and Nanoda. Both use the same export.
+On the tested build, Nanoda checked 3,633 declarations with zero type errors and one
+pretty-printer diagnostic (`Unable to print axioms`). Lean printed all axiom lists.
+Only `propext`, `Classical.choice` and `Quot.sound` are permitted.
 
 ## Result and scope
 
@@ -33,8 +38,12 @@ condition imposed here. It is checked separately on each truth-table row.
   every cell. Each other bivalent output is a subset of that union. The unknown output is
   a subset of the input. For a particular table, `gap_lift_iff` gives the exact pair of
   cells needed to witness failure. `gap_assign_iff` detects the obstruction to rebinding
-  by ignoring the overwritten coordinate. These are semantic criteria. A largest syntactic
-  fragment for a fixed choice of connectives remains open.
+  by ignoring the overwritten coordinate. For strong Kleene conjunction and disjunction,
+  `Form.pass_iff` supplies an exact recursive test on antichain inputs. At a binder check
+  the random assignment. After checking both operands on their actual row inputs, compare
+  distinct cells merging into false for conjunction or true for disjunction. This permits
+  safe reuse. It characterizes safety at every intermediate state and all three signs.
+  Final-output safety alone is weaker. The test depends on the state.
 
 ## A minimal failure from a uniform input
 
@@ -51,14 +60,24 @@ The relation in parentheses inside ∃y is one binary atomic test. All three ste
 Linglib's `Assertable`. The middle state is separated. Overwriting x erases the original
 disagreement, leaving (0,–) below (0,1). For empty R the negative update of ∃z R(z,y)
 retains (0,–), which (23b) excludes. The probe tests the resulting state and is not one
-of the construction steps. Using z instead of x for the last assertion is a finite
-negative control.
+of the construction steps. In fact, `Rebinding.after_reset` proves that every unary
+test P(y) is assertable despite y being unfamiliar. Changing just the final binder and
+its bound occurrence to fresh z makes every such test unassertable (`fresh_control`).
+Assertability rules out undefinedness. It does not imply truth or informativeness.
 
-`Cost.lower` and `Rebinding.sharp` prove minimality in **number of existential constructors
-from an arbitrary uniform starting state**. The first row supplies that starting state.
-Two binders suffice after it, counting positive sequencing as conjunction. This is not
-a bound on words, domain size, binders from the empty assignment, or the cost of the probe.
-The logical example does not establish that natural discourse licenses this rebinding.
+## What is minimal?
+
+`Cost.lower` and `Rebinding.sharp` give a sharp lower bound of two existential
+constructors from a uniform input, attained after the first row. From assignments
+with empty domains the sharp bound is three (`Cost.empty_lower`, `Rebinding.sharp_empty`).
+Every witnessing derivation writes at least two distinct names and repeats a name
+(`Writes.two_names`). Even unrestricted overwrites preserve isolation of an empty
+assignment at its world (`Cost.isolated`). The simpler empty/richer pair at one world
+is thus unavailable from that start.
+
+The cost counts occurrences in derivations built from arbitrary trivalent tests, negation,
+lifted binary truth functions and existential binding. Positive sequencing uses conjunction.
+The probe is excluded. No claim concerns minimal words or empirical felicity.
 
 ## Source correspondence and adversarial checks
 
@@ -74,12 +93,24 @@ The characterizations and bounds here are deductions about their encoding.
    This comparison does not redefine the entire calculus under the second reading.
 2. The printed (26a) and the surrounding text differ. The assertion proofs follow the
    library and the prose on p. 675, requiring the unknown update to be empty.
-3. [replay.py](replay.py) computes the signs and subsistence directly, independently of
-   the Lean proof. It checks all 512 subsets of the nine partial assignments of x and y
-   with z fresh, 1,024 ordered reassignment tests and 16,384 state–relation–reading
-   combinations. Universal projection holds on 104 states for extension and 28 for domain
-   inclusion. Finite enumeration does not certify the universal results.
+3. [Elliott and Sudo (2025), p. 16, fn. 12](https://semprag.org/index.php/sp/article/download/sp.18.2/sp.18.2/13607#page=16)
+   explicitly allow destructive assignment and discuss guarded assignment. Linglib's Heim
+   file-change novelty condition blocks the reset (`blocks_reset`). This observation
+   concerns one operation. [Charlow](https://simoncharlow.com/papers/DESTRUCT.pdf)
+   discusses alternative indexings. The formal contrast above concerns fixed indexings.
+4. `Worlds.denial` applies (45) of Elliott and Sudo to the same binary atomic scope.
+   On freshly reached states, with nonempty individuals and a novel probe distinct from y,
+   the two denials agree for all R exactly when y has a single partial value per world
+   (`Worlds.agree_iff`). In one world with y taking both Boolean values, let R(d,a) hold
+   iff d = a and a = true. Assignment descent retains the world via false. World filtering
+   removes it via the positive witness for true (`Worlds.distinguish`). This comparison
+   needs no rebinding and isolates a single operator from each account.
+5. [replay.py](replay.py) independently enumerates 512 subsets of the nine partial
+   assignments to x and y in one world with two individuals and z fresh. It checks 1,024
+   reassignments, 24,576 state–relation–reading combinations and all four unary tests.
+   Agreement with (23b) for every binary relation holds on 104 states for assignment
+   extension, 28 for domain inclusion and 22 for world filtering. These counts describe
+   a finite space, with no weighting for discourse reachability.
 
-No human sign-off is asserted. Neither the finite replay nor Lean adjudicates authorial
-intent. An upstream review should focus on the study's existing vocabulary and the exact
-projection statement before considering any larger supplement.
+No human sign-off is asserted. Authorial intent, natural-language licensing and priority
+in the literature remain separate questions.

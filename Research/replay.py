@@ -84,12 +84,26 @@ def witness():
     fresh = exists(2, atom(lambda p: T if p[2] is not None else U))
     t = fresh(split(reset(root)[T])[T])[T]
     require(all(not gap(t, i) for i in range(3)), t)
-    print("Witness, assertion conditions, probe and fresh control passed")
+    for values in product((F, T), repeat=2):
+        test_y = atom(lambda p: U if p[1] is None else values[p[1]])
+        require(not test_y(s)[U] and test_y(t)[U], values)
+    # Both binders fresh. Compare surviving worlds on the same input.
+    first = reset(root)[T]
+    rel = atom(lambda p: U if None in p[:2] else T if p[0] == p[1] == 1 else F)
+    require(exists(1, rel)(first)[F] == {(0, None, None)}, first)
+    require(not world_denial(first, 1, rel), first)
+    print("Rebinding, all four unary probes, fresh control and world contrast passed")
+
+
+def world_denial(s, x, scope):
+    """Equation (45) at one world. A sign reaches the world iff its set is nonempty."""
+    signs = scope(assign(s, x))
+    return s if signs[F] and not signs[T] else set()
 
 
 def exhaustive():
     points = tuple(product((None, *E), (None, *E), (None,)))
-    counts = [0, 0]
+    counts = [0, 0, 0]
     for mask in range(1 << len(points)):
         s = {p for k, p in enumerate(points) if mask & (1 << k)}
         for x, y in ((0, 1), (1, 0)):
@@ -97,20 +111,21 @@ def exhaustive():
                           below(p[:x] + p[x+1:], q[:x] + q[x+1:])
                           for p in s for q in s)
             require(bool(gap(assign(s, x), y)) == exposed, s, x)
-        for weak in (False, True):
-            stable = all(p[1] == q[1] for p in s for q in s if below(p, q, weak=weak))
+        for mode in range(3):
+            stable = all(p[1] == q[1] for p in s for q in s if mode == 2 or below(p, q, weak=bool(mode)))
             correct = True
             for table in product((F, T), repeat=4):
                 def interpret(p):
                     return U if None in p[1:] else table[2 * p[2] + p[1]]
-                actual = exists(2, atom(interpret), weak=weak)(s)[F]
+                actual = (world_denial(s, 2, atom(interpret)) if mode == 2
+                          else exists(2, atom(interpret), weak=bool(mode))(s)[F])
                 expected = {p for p in s if p[1] is not None
                             and all(table[2 * i + p[1]] == F for i in E)}
                 correct &= actual == expected
-            require(correct == stable, s, weak)
-            counts[weak] += correct
-    require(counts == [104, 28], counts)
-    print("512 states, 1024 assignment checks, 16384 relation checks. Valid states:", counts)
+            require(correct == stable, s, mode)
+            counts[mode] += correct
+    require(counts == [104, 28, 22], counts)
+    print("512 states, 1024 assignment checks, 24576 relation checks. Valid states:", counts)
 
 
 if __name__ == "__main__":

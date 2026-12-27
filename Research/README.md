@@ -4,6 +4,14 @@ Fork-only supplement. The [single-file review candidate](https://github.com/fraw
 has an independent proof and imports none of this directory. This branch builds on the
 more general projection lemmas in `f1aa2e0`. See [the review notes](Submission.md).
 
+## Epistemic tests and plural updates
+
+[Phase VI](PhaseVI.md) studies when mixed witnesses produce identical positive
+and negative outputs after epistemic possibility, derives dependency completeness
+for a fresh product-state construction and proves an exact preservation criterion
+for one anaphoric free-choice family. Run `bash Research/check_fibers.sh` separately.
+The [review worksheet](Review.md) and [pilot protocol](Pilot.md) are prospective.
+
 ## New comparison
 
 [Which witnesses survive a negative existential?](Scope.md) compares a closed

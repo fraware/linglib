@@ -12,10 +12,17 @@ def worlds(state):
     return {w for w, _ in state}
 
 
-def apply(form, state, *, preserve, local_denial=False, guard=False):
-    """Return positive, negative and failure outputs, in that order."""
+def apply(form, state, *, preserve, local_denial=False, guard=False, separate=False):
+    """Return positive, negative and failure outputs, in that order.
+
+    separate selects Joint's positive-priority model at every node.
+    The older existential-only guard remains a separate experiment.
+    """
+    if separate and (not preserve or not local_denial or guard):
+        raise ValueError("separate requires value descent and local denial alone")
     def run(f, s):
-        return apply(f, s, preserve=preserve, local_denial=local_denial, guard=guard)
+        return apply(f, s, preserve=preserve, local_denial=local_denial,
+                     guard=guard, separate=separate)
 
     def descends(g, h):
         return g <= h if preserve else dict(g).keys() <= dict(h).keys()
@@ -33,7 +40,7 @@ def apply(form, state, *, preserve, local_denial=False, guard=False):
         case ("might", p):
             pos, neg, _ = run(p, state)
             yes = state if pos else set()
-            no = state if all(any(v == w and descends(g, h) for v, h in neg)
+            no = state if (not separate or not pos) and all(any(v == w and descends(g, h) for v, h in neg)
                               for w, g in state) else set()
         case ("not", p):
             no, yes, _ = run(p, state)
@@ -67,6 +74,12 @@ def apply(form, state, *, preserve, local_denial=False, guard=False):
                 yes, no = (first | second if first and second else set()), b[1]
         case _:
             raise ValueError(form)
+    if separate:
+        # Keep negative rows only outside the positive output and
+        # outside every upward cone of a positively supported input.
+        supported = {(w, g) for w, g in state if any(v == w and g <= h for v, h in yes)}
+        no = {(w, h) for w, h in no - yes
+              if not any(w == v and g <= h for v, g in supported)}
     failure = {(w, g) for w, g in state
                if not any(w == v and descends(g, h) for v, h in yes | no)}
     return yes, no, failure

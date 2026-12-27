@@ -4,6 +4,14 @@ Fork-only supplement. The [single-file review candidate](https://github.com/fraw
 has an independent proof and imports none of this directory. This branch builds on the
 more general projection lemmas in `f1aa2e0`. See [the review notes](Submission.md).
 
+## Coherence and nested contexts
+
+[Phase VII](PhaseVII.md) proves a representation theorem for coherent
+modal decisions, constructs a compositional model of anaphoric free choice,
+transfers plural completeness to native registers and establishes a sharp
+2L + 1 separation bound for L disjoint leaf tests.
+Run `bash Research/check_vii.sh` for the separate proof and interpreter checks.
+
 ## Epistemic tests and plural updates
 
 [Phase VI](PhaseVI.md) studies when mixed witnesses produce identical positive

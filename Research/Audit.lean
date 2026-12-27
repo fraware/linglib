@@ -1,0 +1,30 @@
+import Research.ElliottReach
+
+#print axioms Elliott2023.Reach.Separated.antichain
+#print axioms Elliott2023.Reach.separated_uniform
+#print axioms Elliott2023.Reach.Safe.row
+#print axioms Elliott2023.Reach.safe_atom
+#print axioms Elliott2023.Reach.Safe.negate
+#print axioms Elliott2023.Reach.Safe.binary
+#print axioms Elliott2023.Reach.Separated.assign
+#print axioms Elliott2023.Reach.Safe.quantify
+#print axioms Elliott2023.Reach.Fresh.safe
+#print axioms Elliott2023.Reach.Reached.separated
+#print axioms Elliott2023.Reach.Reached.projection
+#print axioms Elliott2023.Reach.Rebinding.input_uniform
+#print axioms Elliott2023.Reach.Rebinding.reset_eq
+#print axioms Elliott2023.Reach.Rebinding.from_empty
+#print axioms Elliott2023.Reach.Rebinding.reset_assertable
+#print axioms Elliott2023.Reach.Rebinding.split_assertable
+#print axioms Elliott2023.Reach.Rebinding.split_reached
+#print axioms Elliott2023.Reach.Rebinding.reachable_gap
+#print axioms Elliott2023.Reach.Rebinding.novel
+#print axioms Elliott2023.Reach.Rebinding.projection_fails
+#print axioms Elliott2023.Reach.Rebinding.not_reached_fresh
+#print axioms Elliott2023.Reach.Cost.lower
+#print axioms Elliott2023.Reach.Rebinding.sharp
+#print axioms Elliott2023.Reach.Domains.projection_iff
+#print axioms Elliott2023.Reach.Domains.fails_on_uniform
+#print axioms Elliott2023.Reach.gap_assign_iff
+#print axioms Elliott2023.Reach.gap_lift_iff
+#print axioms Elliott2023.Reach.all_lifts_iff
